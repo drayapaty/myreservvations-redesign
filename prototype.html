@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyReservations — UIUX Rework Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #f6f7f9;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* =================================================================
+     PROTOTYPE SWITCHER (top bar — not part of product)
+     ================================================================= */
+  .proto-bar {
+    background: #0f172a;
+    color: #fff;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    border-bottom: 1px solid #1e293b;
+    position: sticky; top: 0; z-index: 1000;
+    overflow-x: auto;
+  }
+  .proto-label {
+    display: flex; align-items: center; gap: 6px;
+    color: #94a3b8; font-weight: 600; letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  .proto-label::before {
+    content: ''; width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
+  }
+  .proto-tabs { display: flex; gap: 4px; flex: 1; }
+  .proto-tab {
+    background: transparent; border: 1px solid rgba(255,255,255,0.08);
+    color: #cbd5e1; padding: 5px 12px; border-radius: 6px;
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .proto-tab:hover { background: rgba(255,255,255,0.06); color: #fff; }
+  .proto-tab.active { background: #22c55e; color: #052e16; border-color: transparent; font-weight: 700; }
+
+  /* =================================================================
+     PRODUCT HEADER — black, matches current MyReservations
+     ================================================================= */
+  .mr-header {
+    background: #000;
+    color: #fff;
+    border-bottom: 1px solid #111;
+  }
+  .mr-header-top {
+    max-width: 1280px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px;
+    gap: 20px;
+  }
+  .mr-logo-block { display: flex; align-items: center; gap: 14px; }
+  .mr-logo { height: 32px; filter: brightness(0) invert(1); }
+  .mr-header-bg {
+    background-image:
+      linear-gradient(90deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.82) 50%, rgba(0,0,0,0.92) 100%),
+      url('https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=1920&q=80');
+    background-size: cover;
+    background-position: center;
+  }
+  .mr-nav { display: flex; align-items: center; gap: 20px; }
+  .mr-nav a {
+    color: #e2e8f0; font-size: 13px; font-weight: 500;
+    padding: 6px 10px; border-radius: 6px; transition: all 0.15s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .mr-nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .mr-nav svg { width: 15px; height: 15px; opacity: 0.75; }
+  .mr-currency {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 6px 10px; border-radius: 6px;
+    font-size: 13px; font-weight: 600; color: #fff;
+  }
+  .mr-phone {
+    background: #fff; color: #000; padding: 8px 16px;
+    border-radius: 8px; font-weight: 700; font-size: 13px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .mr-phone svg { width: 14px; height: 14px; }
+
+  /* Search bar inside header — "new search bar" per PPT */
+  .mr-search-wrap {
+    max-width: 1280px; margin: 0 auto;
+    padding: 10px 24px 22px;
+  }
+  .mr-search {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr 1.2fr 0.9fr auto;
+    gap: 1px;
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .mr-search-field {
+    background: #fff; padding: 12px 18px;
+    display: flex; align-items: center; gap: 10px;
+    min-width: 0;
+  }
+  .mr-search-field + .mr-search-field { border-left: 1px solid #e5e7eb; }
+  .mr-search-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: #f1f5f9; display: flex; align-items: center; justify-content: center;
+    color: #334155; flex-shrink: 0;
+  }
+  .mr-search-icon svg { width: 16px; height: 16px; }
+  .mr-search-label { font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 1px; }
+  .mr-search-value { font-size: 14px; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mr-search-btn {
+    background: #008000; color: #fff; border: none;
+    font-size: 15px; font-weight: 700;
+    padding: 0 28px;
+    display: flex; align-items: center; gap: 8px;
+    transition: background 0.15s;
+  }
+  .mr-search-btn:hover { background: #006d00; }
+  .mr-search-btn svg { width: 18px; height: 18px; }
+
+  /* =================================================================
+     SCREEN CONTAINER
+     ================================================================= */
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .section {
+    max-width: 1280px; margin: 0 auto; padding: 28px 24px;
+  }
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-size: 22px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px;
+  }
+  .section-sub {
+    font-size: 13px; color: #64748b; margin-top: 2px;
+  }
+  .section-link {
+    font-size: 13px; font-weight: 600; color: #0f172a;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .section-link:hover { color: #008000; }
+
+  /* Reusable cashback pill — used everywhere */
+  .cashback-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 11px; font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    letter-spacing: 0.2px;
+  }
+  .cashback-pill svg { width: 11px; height: 11px; }
+  .cashback-pill.solid {
+    background: #15803d; color: #fff;
+  }
+  .cashback-pill.large {
+    font-size: 12px; padding: 5px 10px;
+  }
+
+  /* =================================================================
+     HOME SCREEN
+     ================================================================= */
+  /* Themed navigation pills */
+  .themed-nav {
+    max-width: 1280px; margin: 0 auto;
+    padding: 24px 24px 4px;
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .themed-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid #e5e7eb;
+    padding: 10px 18px; border-radius: 9999px;
+    font-size: 13px; font-weight: 600; color: #334155;
+    transition: all 0.15s;
+  }
+  .themed-pill:hover { border-color: #0f172a; color: #0f172a; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+  .themed-pill.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .themed-pill-emoji { font-size: 15px; }
+
+  /* "Where to next" — lead-image swipe tray */
+  .where-next {
+    max-width: 1280px; margin: 0 auto;
+    padding: 16px 24px 0;
+  }
+  .tray-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr 1fr;
+    gap: 14px;
+    height: 360px;
+  }
+  .tray-card {
+    position: relative; border-radius: 14px; overflow: hidden;
+    background: #e2e8f0;
+    display: block;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    text-decoration: none; color: #fff;
+  }
+  .tray-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,0.16); }
+  .tray-card img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform 0.5s ease;
+  }
+  .tray-card:hover img { transform: scale(1.05); }
+  .tray-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.75) 100%);
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 16px;
+  }
+  .tray-eyebrow {
+    position: absolute; top: 12px; left: 12px;
+    background: rgba(255,255,255,0.95); color: #0f172a;
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+    padding: 4px 8px; border-radius: 5px;
+  }
+  .tray-city { font-size: 20px; font-weight: 800; margin-bottom: 2px; }
+  .tray-meta { font-size: 12px; opacity: 0.85; margin-bottom: 10px; }
+  .tray-bottom { display: flex; align-items: center; justify-content: space-between; }
+  .tray-price { font-size: 14px; font-weight: 700; }
+  .tray-price span { font-weight: 400; opacity: 0.7; }
+
+  /* Lead card (first card bigger, indicates swipe) */
+  .tray-card.lead .tray-city { font-size: 28px; }
+  .tray-card.lead .tray-meta { font-size: 13px; }
+
+  /* Half-size cashback block — UNDER "Where to next" per PPT slide 3 */
+  .cashback-block {
+    max-width: 1280px; margin: 14px auto 0;
+    padding: 0 24px;
+  }
+  .cashback-block-inner {
+    background: linear-gradient(135deg, #064e3b 0%, #065f46 40%, #047857 100%);
+    border-radius: 16px;
+    padding: 20px 28px;
+    display: flex; align-items: center; gap: 24px;
+    color: #fff;
+    position: relative; overflow: hidden;
+  }
+  .cashback-block-inner::before {
+    content: '$'; position: absolute;
+    right: 30px; top: 50%; transform: translateY(-50%);
+    font-size: 160px; font-weight: 900;
+    color: rgba(255,255,255,0.06);
+    font-family: Georgia, serif;
+    line-height: 1;
+  }
+  .cashback-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 22px;
+  }
+  .cashback-block-text { flex: 1; position: relative; z-index: 1; }
+  .cashback-block-title {
+    font-size: 17px; font-weight: 800; margin-bottom: 2px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .cashback-block-title .tag {
+    font-size: 10px; background: rgba(255,255,255,0.22);
+    padding: 2px 7px; border-radius: 5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .cashback-block-desc { font-size: 13px; opacity: 0.85; }
+  .cashback-block-cta {
+    background: #fff; color: #064e3b;
+    padding: 10px 18px; border-radius: 8px;
+    font-weight: 700; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px;
+    position: relative; z-index: 1;
+  }
+
+  /* Themed trays — row of cards WITH cashback added */
+  .themed-tray-section {
+    max-width: 1280px; margin: 0 auto;
+    padding: 28px 24px 0;
+  }
+  .theme-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .theme-card {
+    background: #fff; border-radius: 14px; overflow: hidden;
+    border: 1px solid #e5e7eb;
+    transition: all 0.2s;
+    display: block;
+  }
+  .theme-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,0,0,0.08); border-color: #cbd5e1; }
+  .theme-card-img {
+    position: relative;
+    aspect-ratio: 16/10;
+    overflow: hidden;
+  }
+  .theme-card-img img { width: 100%; height: 100%; object-fit: cover; }
+  .theme-card-cashback {
+    position: absolute; top: 10px; right: 10px;
+    background: #15803d; color: #fff;
+    padding: 5px 10px; border-radius: 6px;
+    font-size: 11px; font-weight: 700;
+    box-shadow: 0 4px 12px rgba(21,128,61,0.3);
+  }
+  .theme-card-body { padding: 14px 16px 16px; }
+  .theme-card-city { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 2px; }
+  .theme-card-region { font-size: 12px; color: #64748b; margin-bottom: 10px; }
+  .theme-card-bottom {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 10px; border-top: 1px solid #f1f5f9;
+  }
+  .theme-card-price { font-size: 14px; font-weight: 700; color: #0f172a; }
+  .theme-card-price span { font-weight: 400; font-size: 12px; color: #64748b; }
+
+  /* =================================================================
+     LISTINGS LIST SCREEN
+     ================================================================= */
+  .listings-header {
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .listings-header-inner {
+    max-width: 1280px; margin: 0 auto;
+    padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+  }
+  .listings-title-block h2 { font-size: 22px; font-weight: 800; }
+  .listings-title-block p { font-size: 13px; color: #64748b; margin-top: 2px; }
+  .view-toggle {
+    display: inline-flex; background: #f1f5f9; border-radius: 10px; padding: 4px;
+  }
+  .view-toggle button {
+    background: transparent; border: none;
+    padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    color: #64748b; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .view-toggle button.active {
+    background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .view-toggle svg { width: 14px; height: 14px; }
+
+  /* Filters strip */
+  .filter-strip {
+    background: #fff; border-bottom: 1px solid #e5e7eb;
+    padding: 10px 24px;
+  }
+  .filter-strip-inner {
+    max-width: 1280px; margin: 0 auto;
+    display: flex; gap: 8px; overflow-x: auto;
+  }
+  .filter-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #f8fafc; border: 1px solid #e5e7eb;
+    padding: 7px 14px; border-radius: 9999px;
+    font-size: 12px; font-weight: 600; color: #475569;
+    white-space: nowrap;
+  }
+  .filter-chip:hover { border-color: #cbd5e1; background: #f1f5f9; }
+  .filter-chip.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .filter-chip svg { width: 12px; height: 12px; }
+
+  /* List view layout */
+  .listings-body {
+    max-width: 1280px; margin: 0 auto;
+    padding: 20px 24px 40px;
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 24px;
+  }
+  .filters-panel {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 16px 18px;
+    height: fit-content;
+    position: sticky; top: 90px;
+  }
+  .filters-panel h3 {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    color: #64748b;
+    margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9;
+  }
+  .filter-group { margin-bottom: 18px; }
+  .filter-group h4 { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+  .filter-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: #334155;
+    padding: 5px 0;
+  }
+  .filter-row input[type="checkbox"] { accent-color: #008000; }
+  .filter-row .count { margin-left: auto; font-size: 11px; color: #94a3b8; }
+
+  .list-results { display: flex; flex-direction: column; gap: 14px; }
+  .list-card {
+    background: #fff; border: 1px solid #e5e7eb;
+    border-radius: 14px; overflow: hidden;
+    display: grid; grid-template-columns: 240px 1fr 220px;
+    transition: all 0.2s;
+  }
+  .list-card:hover { border-color: #cbd5e1; box-shadow: 0 12px 30px rgba(0,0,0,0.08); }
+  .list-card-img {
+    position: relative; background: #e5e7eb;
+  }
+  .list-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .list-card-cashback-badge {
+    position: absolute; top: 10px; left: 10px;
+    background: #15803d; color: #fff;
+    padding: 5px 10px; border-radius: 6px;
+    font-size: 11px; font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .list-card-body { padding: 18px 20px; display: flex; flex-direction: column; }
+  .list-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .list-card-area { font-size: 12px; color: #64748b; }
+  .list-card-stars { color: #f59e0b; font-size: 11px; letter-spacing: 1px; }
+  .list-card-name { font-size: 17px; font-weight: 700; color: #0f172a; margin-bottom: 2px; }
+  .list-card-addr { font-size: 12px; color: #64748b; margin-bottom: 10px; }
+  .list-card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .list-card-tag {
+    font-size: 11px; background: #f1f5f9; color: #475569;
+    padding: 3px 8px; border-radius: 5px; font-weight: 500;
+  }
+  .list-card-review {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: auto;
+  }
+  .review-score-chip {
+    background: #0f172a; color: #fff;
+    padding: 4px 8px; border-radius: 6px;
+    font-size: 12px; font-weight: 700;
+  }
+  .review-label { font-size: 12px; font-weight: 600; color: #0f172a; }
+  .review-count { font-size: 11px; color: #94a3b8; }
+
+  .list-card-right {
+    padding: 18px; border-left: 1px solid #f1f5f9;
+    display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between;
+    gap: 10px;
+  }
+  .list-card-price-block { text-align: right; }
+  .list-card-price { font-size: 26px; font-weight: 800; color: #0f172a; line-height: 1; }
+  .list-card-night { font-size: 11px; color: #64748b; margin-top: 2px; }
+  .list-card-total { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+  .list-card-cashback-line {
+    font-size: 13px; font-weight: 700; color: #15803d;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .list-card-cashback-line svg { width: 12px; height: 12px; }
+  .list-card-cta {
+    background: #008000; color: #fff; border: none;
+    padding: 10px 18px; border-radius: 8px;
+    font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px;
+    width: 100%; justify-content: center;
+  }
+  .list-card-cta:hover { background: #006d00; }
+
+  /* =================================================================
+     LISTINGS MAP SCREEN — left list + right map
+     ================================================================= */
+  .map-layout {
+    display: grid;
+    grid-template-columns: minmax(560px, 1fr) 1fr;
+    height: calc(100vh - 38px - 140px);
+    min-height: 640px;
+    max-width: 1280px; margin: 0 auto;
+  }
+  .map-left {
+    background: #fff;
+    padding: 16px 20px;
+    overflow-y: auto;
+    border-right: 1px solid #e5e7eb;
+  }
+  .map-left-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .map-left-title { font-size: 15px; font-weight: 800; color: #0f172a; }
+  .map-left-title span { font-weight: 400; color: #64748b; font-size: 13px; margin-left: 4px; }
+  .map-left-sort {
+    font-size: 12px; color: #475569;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 10px;
+    border: 1px solid #e5e7eb; border-radius: 7px; background: #fff;
+    font-weight: 600;
+  }
+
+  /* Filters chips (list) + Map Recommended heading + Property cards */
+  .map-filters-row {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .map-filter-chip {
+    font-size: 11px; font-weight: 600;
+    background: #f1f5f9; color: #334155;
+    padding: 5px 10px; border-radius: 9999px;
+  }
+  .map-filter-chip.active { background: #0f172a; color: #fff; }
+
+  .map-recommended-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    color: #15803d; letter-spacing: 0.5px;
+    margin: 8px 0 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .map-recommended-title::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%; background: #15803d;
+  }
+
+  /* 6 properties left-to-right in a grid of 2x3 */
+  .map-property-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .map-prop-card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    overflow: hidden; display: block;
+    transition: all 0.2s;
+  }
+  .map-prop-card:hover { border-color: #0f172a; transform: translateY(-2px); box-shadow: 0 12px 24px rgba(0,0,0,0.08); }
+  .map-prop-card-img {
+    aspect-ratio: 16/10; position: relative; background: #e5e7eb;
+  }
+  .map-prop-card-img img { width: 100%; height: 100%; object-fit: cover; }
+  .map-prop-cashback {
+    position: absolute; top: 8px; left: 8px;
+    background: #15803d; color: #fff;
+    padding: 4px 8px; border-radius: 5px;
+    font-size: 10px; font-weight: 700;
+  }
+  .map-prop-body { padding: 10px 12px 12px; }
+  .map-prop-name { font-size: 13px; font-weight: 700; color: #0f172a; line-height: 1.3; margin-bottom: 2px; }
+  .map-prop-area { font-size: 11px; color: #64748b; margin-bottom: 6px; }
+  .map-prop-bottom { display: flex; align-items: center; justify-content: space-between; }
+  .map-prop-review { font-size: 11px; font-weight: 700; color: #0f172a; display: inline-flex; align-items: center; gap: 4px; }
+  .map-prop-review-chip { background: #0f172a; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 10px; }
+  .map-prop-price { font-size: 14px; font-weight: 800; color: #0f172a; }
+  .map-prop-price span { font-size: 10px; color: #64748b; font-weight: 500; }
+
+  /* Map pane */
+  .map-right {
+    position: relative;
+    background:
+      linear-gradient(135deg, #e0f2fe 0%, #dbeafe 50%, #e0e7ff 100%);
+    overflow: hidden;
+  }
+  .map-pane {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(14,165,233,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(14,165,233,0.08) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .map-pin {
+    position: absolute;
+    background: #fff;
+    color: #0f172a;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+    border: 2px solid #fff;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .map-pin:hover, .map-pin.active {
+    background: #0f172a; color: #fff; transform: translate(-50%, -50%) scale(1.08);
+  }
+  .map-pin.cashback::after {
+    content: '$'; margin-left: 4px; font-size: 10px;
+    background: #15803d; color: #fff;
+    padding: 1px 5px; border-radius: 4px;
+  }
+  .map-controls {
+    position: absolute; top: 16px; right: 16px;
+    display: flex; flex-direction: column; gap: 2px;
+    background: #fff; border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    overflow: hidden;
+  }
+  .map-controls button {
+    width: 36px; height: 36px; background: #fff; border: none;
+    display: flex; align-items: center; justify-content: center;
+    color: #334155; border-bottom: 1px solid #f1f5f9;
+    font-size: 16px; font-weight: 700;
+  }
+  .map-controls button:last-child { border-bottom: none; }
+  .map-controls button:hover { background: #f8fafc; }
+
+  /* =================================================================
+     DETAILS SCREEN
+     ================================================================= */
+  .details-breadcrumb {
+    max-width: 1280px; margin: 0 auto; padding: 16px 24px;
+    font-size: 12px; color: #64748b;
+  }
+  .details-breadcrumb a { color: #475569; }
+  .details-breadcrumb a:hover { color: #008000; }
+
+  /* Hotel header — keep current clean style */
+  .hotel-header {
+    max-width: 1280px; margin: 0 auto; padding: 0 24px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 24px;
+    margin-bottom: 18px;
+  }
+  .hotel-header-left { flex: 1; }
+  .hotel-header-stars { color: #f59e0b; font-size: 13px; letter-spacing: 2px; margin-bottom: 4px; }
+  .hotel-header-name { font-size: 30px; font-weight: 800; color: #0f172a; letter-spacing: -0.5px; }
+  .hotel-header-addr {
+    font-size: 13px; color: #64748b; margin-top: 4px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hotel-header-chips { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .hotel-header-chip {
+    font-size: 11px; background: #f1f5f9; color: #475569;
+    padding: 4px 10px; border-radius: 9999px; font-weight: 600;
+  }
+  .hotel-header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .hotel-score-block {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: #0f172a; color: #fff; padding: 10px 14px; border-radius: 10px;
+  }
+  .hotel-score-num { font-size: 22px; font-weight: 800; line-height: 1; }
+  .hotel-score-label { font-size: 11px; }
+  .hotel-score-count { font-size: 10px; opacity: 0.7; }
+
+  /* Image gallery — mosaic style per slide 9 */
+  .hotel-gallery {
+    max-width: 1280px; margin: 0 auto; padding: 0 24px 20px;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: 180px 180px;
+    gap: 8px;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .hotel-gallery img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .hotel-gallery img:hover { opacity: 0.9; }
+  .hotel-gallery .g1 { grid-row: span 2; }
+  .hotel-gallery-more {
+    position: relative;
+  }
+  .hotel-gallery-more::after {
+    content: 'View all 42 photos';
+    position: absolute; bottom: 10px; right: 10px;
+    background: rgba(0,0,0,0.7); color: #fff;
+    padding: 6px 12px; border-radius: 7px;
+    font-size: 12px; font-weight: 600;
+  }
+
+  /* Details body — left info + right property/summary card */
+  .details-body {
+    max-width: 1280px; margin: 0 auto; padding: 0 24px 40px;
+    display: grid; grid-template-columns: 1fr 380px; gap: 24px;
+    align-items: start;
+  }
+  .details-main {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 14px;
+    padding: 22px 24px;
+  }
+  .details-main h3 { font-size: 16px; font-weight: 800; color: #0f172a; margin-bottom: 10px; }
+  .details-main p { font-size: 13px; color: #475569; line-height: 1.7; }
+
+  .amenities-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; margin-top: 14px;
+  }
+  .amenity {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: #334155;
+  }
+  .amenity svg { width: 16px; height: 16px; color: #008000; flex-shrink: 0; }
+
+  /* Modify search bar (per slide 10) */
+  .modify-search {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 14px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 18px;
+  }
+  .modify-search-info {
+    display: flex; gap: 18px; font-size: 13px; color: #475569; flex-wrap: wrap;
+  }
+  .modify-search-info strong { color: #0f172a; }
+  .modify-search-info span { display: inline-flex; align-items: center; gap: 4px; }
+  .modify-search-btn {
+    background: #fff; color: #0f172a;
+    border: 1px solid #0f172a;
+    padding: 8px 14px; border-radius: 8px;
+    font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .modify-search-btn:hover { background: #0f172a; color: #fff; }
+
+  /* Room option dropdown (per slide 10 — "drop down approach") */
+  .room-options { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .room-opt {
+    border: 1px solid #e5e7eb; border-radius: 12px;
+    background: #fff; overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .room-opt.open { border-color: #0f172a; }
+  .room-opt.best { border-color: #15803d; }
+  .room-opt-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    cursor: pointer;
+    gap: 14px;
+  }
+  .room-opt-title {
+    font-size: 14px; font-weight: 700; color: #0f172a;
+    display: flex; align-items: center; gap: 8px;
+    flex-wrap: wrap;
+  }
+  .room-opt-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .room-opt-right { display: flex; align-items: center; gap: 14px; }
+  .room-opt-price { font-size: 15px; font-weight: 800; color: #0f172a; text-align: right; }
+  .room-opt-price-night { font-size: 11px; color: #64748b; font-weight: 500; }
+  .room-opt-arrow {
+    width: 28px; height: 28px; border-radius: 50%; background: #f1f5f9;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .room-opt.open .room-opt-arrow { transform: rotate(180deg); background: #0f172a; color: #fff; }
+  .room-opt-body {
+    display: none;
+    padding: 0 18px 18px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .room-opt.open .room-opt-body { display: block; padding-top: 16px; }
+  .room-rate-row {
+    display: grid; grid-template-columns: 1.6fr 1fr auto auto;
+    align-items: center; padding: 12px 0;
+    border-bottom: 1px solid #f8fafc;
+    gap: 14px;
+  }
+  .room-rate-row:last-child { border-bottom: none; }
+  .room-rate-name { font-size: 13px; font-weight: 600; color: #0f172a; }
+  .room-rate-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+  .room-rate-policy { font-size: 12px; color: #15803d; font-weight: 600; }
+  .room-rate-policy.nonref { color: #64748b; }
+  .room-rate-price-col { text-align: right; }
+  .room-rate-price { font-size: 15px; font-weight: 800; color: #0f172a; }
+  .room-rate-night { font-size: 10px; color: #64748b; }
+  .room-rate-cashback { font-size: 11px; color: #15803d; font-weight: 700; margin-top: 1px; }
+  .room-rate-btn {
+    background: #008000; color: #fff; border: none;
+    padding: 9px 16px; border-radius: 7px; font-weight: 700; font-size: 12px;
+  }
+  .room-rate-btn:hover { background: #006d00; }
+
+  /* Property Summary Card (sticky right) — slide 7 + slide 8 breakdown */
+  .prop-summary-card {
+    background: #fff; border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    padding: 22px 22px 18px;
+    position: sticky; top: 90px;
+  }
+  .prop-summary-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 8px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9;
+  }
+  .prop-summary-price-from { font-size: 11px; color: #64748b; font-weight: 600; }
+  .prop-summary-price-main {
+    display: flex; align-items: baseline; gap: 6px;
+  }
+  .prop-summary-price { font-size: 34px; font-weight: 800; color: #0f172a; letter-spacing: -0.5px; line-height: 1; }
+  .prop-summary-night { font-size: 12px; color: #64748b; }
+  .prop-summary-cashback {
+    background: #dcfce7; color: #15803d;
+    padding: 4px 10px; border-radius: 7px;
+    font-size: 12px; font-weight: 700;
+  }
+
+  .prop-summary-meta { padding: 14px 0; border-bottom: 1px solid #f1f5f9; }
+  .prop-summary-meta-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: #334155;
+    padding: 3px 0;
+  }
+  .prop-summary-meta-row svg { width: 14px; height: 14px; color: #008000; }
+
+  .prop-summary-breakdown {
+    padding: 14px 0;
+    font-size: 13px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .prop-summary-breakdown .row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 0;
+    color: #475569;
+  }
+  .prop-summary-breakdown .row.bold { font-weight: 700; color: #0f172a; }
+  .prop-summary-breakdown .row.cashback {
+    color: #15803d; font-weight: 700;
+  }
+  .prop-summary-breakdown hr {
+    border: 0; height: 1px; background: #f1f5f9; margin: 8px 0;
+  }
+  .prop-summary-total {
+    padding: 14px 0;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .prop-summary-total-label { font-size: 13px; color: #64748b; font-weight: 600; }
+  .prop-summary-total-val { font-size: 24px; font-weight: 800; color: #0f172a; }
+  .prop-summary-note {
+    font-size: 11px; color: #64748b; margin-top: 2px; line-height: 1.5;
+  }
+  .prop-summary-cta {
+    background: #008000; color: #fff;
+    width: 100%; padding: 14px 20px; border-radius: 10px;
+    border: none; font-size: 15px; font-weight: 700;
+    margin-top: 10px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .prop-summary-cta:hover { background: #006d00; }
+  .prop-summary-trust {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 11px; color: #15803d;
+    margin-top: 10px; justify-content: center;
+    font-weight: 600;
+  }
+
+  /* =================================================================
+     CHECKOUT SCREEN
+     ================================================================= */
+  .checkout-body {
+    max-width: 1280px; margin: 0 auto;
+    padding: 24px 24px 48px;
+    display: grid; grid-template-columns: 1fr 380px; gap: 24px;
+    align-items: start;
+  }
+  .checkout-main {
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .co-card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 14px;
+    padding: 22px 24px;
+  }
+  .co-step {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px;
+  }
+  .co-step-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #0f172a; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800;
+  }
+  .co-step h3 { font-size: 15px; font-weight: 800; color: #0f172a; }
+
+  .co-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .co-field { display: flex; flex-direction: column; gap: 5px; }
+  .co-field label { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.3px; }
+  .co-field input, .co-field select {
+    font-family: inherit; font-size: 14px;
+    padding: 11px 14px; border: 1px solid #e5e7eb;
+    border-radius: 9px; background: #fff; color: #0f172a;
+    outline: none; transition: border-color 0.15s;
+  }
+  .co-field input:focus { border-color: #008000; }
+
+  /* Payment method tabs (Credit card + Klarna + Affirm per PPT) */
+  .pay-tabs {
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .pay-tab {
+    background: #fff; border: 2px solid #e5e7eb;
+    border-radius: 10px; padding: 14px 12px;
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+    gap: 4px;
+    transition: all 0.15s;
+  }
+  .pay-tab:hover { border-color: #cbd5e1; }
+  .pay-tab.active { border-color: #008000; background: #f0fdf4; }
+  .pay-tab-label { font-size: 12px; font-weight: 700; color: #0f172a; }
+  .pay-tab-sub { font-size: 10px; color: #64748b; }
+  .pay-logo {
+    height: 20px; font-weight: 800; font-size: 14px;
+    display: flex; align-items: center;
+  }
+  .pay-logo.cc { color: #0f172a; letter-spacing: -0.5px; }
+  .pay-logo.klarna { color: #ffa8cd; background: #ffa8cd; color: #17120d;
+    padding: 2px 8px; border-radius: 4px; font-size: 12px; letter-spacing: -0.3px; }
+  .pay-logo.affirm {
+    color: #0fa0ea; font-size: 14px; font-weight: 800;
+  }
+  .pay-logo.paypal { color: #003087; font-style: italic; font-weight: 900; letter-spacing: -0.5px; }
+
+  .pay-note-financing {
+    margin-top: 12px; padding: 10px 14px;
+    background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px;
+    font-size: 12px; color: #0f766e;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .pay-note-financing strong { color: #134e4a; }
+
+  /* Cashback optin in summary */
+  .co-summary {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 14px;
+    position: sticky; top: 90px;
+    overflow: hidden;
+  }
+  .co-summary-hotel {
+    padding: 16px; display: flex; gap: 12px; border-bottom: 1px solid #f1f5f9;
+  }
+  .co-summary-hotel img {
+    width: 72px; height: 72px; border-radius: 10px; object-fit: cover;
+  }
+  .co-summary-hotel-name { font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 2px; line-height: 1.3; }
+  .co-summary-hotel-addr { font-size: 11px; color: #64748b; margin-bottom: 4px; }
+  .co-summary-hotel-stars { color: #f59e0b; font-size: 10px; letter-spacing: 1px; }
+  .co-summary-hotel-review { font-size: 10px; color: #64748b; margin-top: 3px; }
+
+  .co-summary-dates {
+    padding: 14px 16px; border-bottom: 1px solid #f1f5f9;
+    font-size: 12px; color: #475569;
+  }
+  .co-summary-dates .d-row {
+    display: flex; justify-content: space-between; padding: 3px 0;
+  }
+  .co-summary-dates strong { color: #0f172a; }
+
+  .co-summary-charges { padding: 14px 16px; }
+  .co-summary-charges-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 8px; }
+  .co-charge-row {
+    display: flex; justify-content: space-between; font-size: 13px; color: #475569;
+    padding: 4px 0;
+  }
+  .co-charge-row.bold { font-weight: 700; color: #0f172a; padding-top: 8px; margin-top: 4px; border-top: 1px solid #f1f5f9; }
+  .co-charge-row.strike { color: #94a3b8; text-decoration: line-through; }
+
+  /* Cashback opt-in box */
+  .co-cashback-box {
+    margin: 12px 16px;
+    background: linear-gradient(135deg, #022c22 0%, #064e3b 100%);
+    border-radius: 12px; padding: 14px;
+    color: #fff;
+    position: relative; overflow: hidden;
+  }
+  .co-cashback-box::before {
+    content: '$'; position: absolute;
+    right: -20px; top: -30px;
+    font-size: 140px; font-weight: 900;
+    color: rgba(255,255,255,0.07);
+    font-family: Georgia, serif; line-height: 1;
+  }
+  .co-cashback-check {
+    display: flex; align-items: flex-start; gap: 10px;
+    position: relative; z-index: 1;
+  }
+  .co-cashback-check input[type="checkbox"] {
+    margin-top: 2px; width: 16px; height: 16px; accent-color: #22c55e;
+    flex-shrink: 0;
+  }
+  .co-cashback-label {
+    font-size: 13px; color: #fff; font-weight: 600; line-height: 1.45;
+  }
+  .co-cashback-label .amt { font-size: 18px; font-weight: 800; display: block; color: #86efac; }
+  .co-cashback-label .learn { color: #86efac; text-decoration: underline; font-size: 12px; margin-top: 4px; display: inline-block; }
+
+  .co-summary-final {
+    background: #f8fafc; padding: 14px 16px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .co-final-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: #475569;
+    padding: 3px 0;
+  }
+  .co-final-row.due { font-size: 14px; font-weight: 800; color: #0f172a; padding-top: 8px; }
+  .co-final-row.final {
+    font-size: 15px; font-weight: 800; color: #15803d;
+    padding-top: 8px; margin-top: 4px; border-top: 1px dashed #cbd5e1;
+  }
+  .co-summary-final-note { font-size: 11px; color: #64748b; margin-top: 6px; line-height: 1.5; }
+
+  .co-complete-btn {
+    background: #008000; color: #fff; border: none;
+    width: calc(100% - 32px); margin: 0 16px 16px;
+    padding: 14px; border-radius: 10px;
+    font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .co-complete-btn:hover { background: #006d00; }
+
+  /* =================================================================
+     FOOTER
+     ================================================================= */
+  .footer {
+    background: #0f172a; color: rgba(255,255,255,0.65);
+    padding: 28px 24px; margin-top: 20px;
+  }
+  .footer-inner {
+    max-width: 1280px; margin: 0 auto;
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px;
+    align-items: start;
+  }
+  .footer h4 { color: #fff; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  .footer p, .footer li { font-size: 12px; line-height: 1.7; }
+  .footer ul { list-style: none; }
+  .footer a:hover { color: #fff; }
+  .footer-bottom {
+    max-width: 1280px; margin: 20px auto 0;
+    padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px;
+  }
+
+  /* Responsive fallbacks */
+  @media (max-width: 1024px) {
+    .listings-body { grid-template-columns: 1fr; }
+    .filters-panel { position: static; }
+    .details-body, .checkout-body { grid-template-columns: 1fr; }
+    .map-layout { grid-template-columns: 1fr; height: auto; }
+    .map-right { height: 400px; }
+    .tray-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: 240px; height: auto; }
+    .tray-card.lead { grid-column: span 2; }
+    .theme-row { grid-template-columns: 1fr 1fr; }
+    .pay-tabs { grid-template-columns: 1fr 1fr; }
+    .hotel-gallery { grid-template-columns: 1fr 1fr; grid-template-rows: 200px 200px; }
+    .hotel-gallery .g1 { grid-column: span 2; grid-row: span 1; }
+  }
+  @media (max-width: 640px) {
+    .mr-search { grid-template-columns: 1fr; }
+    .mr-search-field + .mr-search-field { border-left: none; border-top: 1px solid #e5e7eb; }
+    .mr-header-top { flex-wrap: wrap; gap: 12px; }
+    .mr-nav { flex-wrap: wrap; gap: 8px; }
+    .tray-grid { grid-template-columns: 1fr; }
+    .tray-card.lead { grid-column: span 1; }
+    .theme-row { grid-template-columns: 1fr; }
+    .list-card { grid-template-columns: 1fr; }
+    .list-card-img { aspect-ratio: 16/9; height: 200px; }
+    .list-card-right { border-left: none; border-top: 1px solid #f1f5f9; align-items: stretch; }
+    .amenities-grid { grid-template-columns: 1fr 1fr; }
+    .co-grid-2 { grid-template-columns: 1fr; }
+    .footer-inner { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     PROTOTYPE SWITCHER
+     ============================================================ -->
+<div class="proto-bar">
+  <div class="proto-label">PROTOTYPE · 4-16-26 Rework</div>
+  <div class="proto-tabs">
+    <button class="proto-tab active" data-screen="home">1 · Home</button>
+    <button class="proto-tab" data-screen="list">2 · Listings (List)</button>
+    <button class="proto-tab" data-screen="map">3 · Listings (Map)</button>
+    <button class="proto-tab" data-screen="details">4 · Details</button>
+    <button class="proto-tab" data-screen="checkout">5 · Checkout</button>
+  </div>
+</div>
+
+<!-- =================================================================
+     SCREEN 1 — HOME
+     ================================================================= -->
+<section class="screen active" id="screen-home">
+
+  <!-- BLACK HEADER (per PPT slide 2: black with image and logo) -->
+  <header class="mr-header mr-header-bg">
+    <div class="mr-header-top">
+      <div class="mr-logo-block">
+        <img class="mr-logo" src="https://a-us.storyblok.com/f/1016730/1915x319/40860172d3/my-reservations-logo_1.svg" alt="My Reservations">
+      </div>
+      <nav class="mr-nav">
+        <a href="#"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Support</a>
+        <a href="#"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l7-3 7 3z"/></svg>My Bookings</a>
+        <div class="mr-currency">USD $ <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <a href="tel:+18883898640" class="mr-phone">
+          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
+          1-888-389-8640
+        </a>
+      </nav>
+    </div>
+
+    <!-- New search bar (per PPT: switch out to new search bar) -->
+    <div class="mr-search-wrap">
+      <div class="mr-search">
+        <div class="mr-search-field">
+          <div class="mr-search-icon"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+          <div>
+            <div class="mr-search-label">Destination</div>
+            <div class="mr-search-value">Miami Beach, Florida</div>
+          </div>
+        </div>
+        <div class="mr-search-field">
+          <div class="mr-search-icon"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <div>
+            <div class="mr-search-label">Check-in</div>
+            <div class="mr-search-value">Fri, Sep 4</div>
+          </div>
+        </div>
+        <div class="mr-search-field">
+          <div class="mr-search-icon"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <div>
+            <div class="mr-search-label">Check-out</div>
+            <div class="mr-search-value">Mon, Sep 7</div>
+          </div>
+        </div>
+        <div class="mr-search-field">
+          <div class="mr-search-icon"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+          <div>
+            <div class="mr-search-label">Guests</div>
+            <div class="mr-search-value">2 Adults · 1 Room</div>
+          </div>
+        </div>
+        <button class="mr-search-btn">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Search
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Themed navigation (per PPT: "We like the themed navigation") -->
+  <div class="themed-nav">
+    <a class="themed-pill active"><span class="themed-pill-emoji">✨</span>For You</a>
+    <a class="themed-pill"><span class="themed-pill-emoji">🏖️</span>Beach</a>
+    <a class="themed-pill"><span class="themed-pill-emoji">🏙️</span>City Breaks</a>
+    <a class="themed-pill"><span class="themed-pill-emoji">⛰️</span>Mountains</a>
+    <a class="themed-pill"><span class="themed-pill-emoji">👨‍👩‍👧</span>Family</a>
+    <a class="themed-pill"><span class="themed-pill-emoji">🌴</span>All Inclusive</a>
+    <a class="themed-pill"><span class="themed-pill-emoji">💎</span>Luxury</a>
+    <a class="themed-pill"><span class="themed-pill-emoji">🎉</span>Nightlife</a>
+    <a class="themed-pill"><span class="themed-pill-emoji">🧘</span>Wellness</a>
+  </div>
+
+  <!-- "Where to next?" — lead-image swipe tray (dropped swipe bar; lead image leads) -->
+  <div class="where-next">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Where to next?</div>
+        <div class="section-sub">Hand-picked escapes for your dates · Sep 4 – 7, 2026</div>
+      </div>
+      <a href="#" class="section-link">View all →</a>
+    </div>
+    <div class="tray-grid">
+      <a class="tray-card lead" href="#">
+        <img src="https://images.unsplash.com/photo-1533106497176-45ae19e68ba2?w=900&h=900&fit=crop" alt="Miami Beach">
+        <div class="tray-eyebrow">Trending</div>
+        <div class="tray-overlay">
+          <div class="tray-city">Miami Beach</div>
+          <div class="tray-meta">Florida · 142 hotels available</div>
+          <div class="tray-bottom">
+            <div class="tray-price">From $189 <span>/ night</span></div>
+            <span class="cashback-pill solid"><svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>$42/nt cashback</span>
+          </div>
+        </div>
+      </a>
+      <a class="tray-card" href="#">
+        <img src="https://images.unsplash.com/photo-1605833556294-ea5c7a74f57d?w=500&h=500&fit=crop" alt="Las Vegas">
+        <div class="tray-overlay">
+          <div class="tray-city">Las Vegas</div>
+          <div class="tray-meta">Nevada</div>
+          <div class="tray-bottom">
+            <div class="tray-price">$99<span>/nt</span></div>
+            <span class="cashback-pill solid">$21/nt</span>
+          </div>
+        </div>
+      </a>
+      <a class="tray-card" href="#">
+        <img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=500&h=500&fit=crop" alt="Lake Tahoe">
+        <div class="tray-overlay">
+          <div class="tray-city">Lake Tahoe</div>
+          <div class="tray-meta">California</div>
+          <div class="tray-bottom">
+            <div class="tray-price">$159<span>/nt</span></div>
+            <span class="cashback-pill solid">$31/nt</span>
+          </div>
+        </div>
+      </a>
+      <a class="tray-card" href="#">
+        <img src="https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=500&h=500&fit=crop" alt="New York City">
+        <div class="tray-overlay">
+          <div class="tray-city">New York City</div>
+          <div class="tray-meta">New York</div>
+          <div class="tray-bottom">
+            <div class="tray-price">$149<span>/nt</span></div>
+            <span class="cashback-pill solid">$30/nt</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Half-size cashback description block — UNDER "Where to next" (per PPT slide 3) -->
+  <div class="cashback-block">
+    <div class="cashback-block-inner">
+      <div class="cashback-icon">💸</div>
+      <div class="cashback-block-text">
+        <div class="cashback-block-title">Every booking earns cashback <span class="tag">Auto-applied</span></div>
+        <div class="cashback-block-desc">Get up to $56 back per night at thousands of hotels worldwide. Cashback posts to your card after your stay — no points, no hoops.</div>
+      </div>
+      <a href="#" class="cashback-block-cta">How it works →</a>
+    </div>
+  </div>
+
+  <!-- Themed tray — Beach (cashback on every card per PPT slide 4) -->
+  <section class="themed-tray-section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Beach escapes</div>
+        <div class="section-sub">Sun, sand, and serious cashback</div>
+      </div>
+      <a href="#" class="section-link">See all beach →</a>
+    </div>
+    <div class="theme-row">
+      <a class="theme-card" href="#">
+        <div class="theme-card-img">
+          <img src="https://images.unsplash.com/photo-1540541338287-41700207dee6?w=500&h=310&fit=crop" alt="Key West">
+          <div class="theme-card-cashback">$31 avg/cashback</div>
+        </div>
+        <div class="theme-card-body">
+          <div class="theme-card-city">Key West</div>
+          <div class="theme-card-region">Florida Keys</div>
+          <div class="theme-card-bottom">
+            <div class="theme-card-price">$219<span>/nt</span></div>
+            <span class="cashback-pill"><svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>9% back</span>
+          </div>
+        </div>
+      </a>
+      <a class="theme-card" href="#">
+        <div class="theme-card-img">
+          <img src="https://images.unsplash.com/photo-1582719508461-905c673771fd?w=500&h=310&fit=crop" alt="Miami Beach">
+          <div class="theme-card-cashback">$42 avg/cashback</div>
+        </div>
+        <div class="theme-card-body">
+          <div class="theme-card-city">Miami Beach</div>
+          <div class="theme-card-region">Florida</div>
+          <div class="theme-card-bottom">
+            <div class="theme-card-price">$189<span>/nt</span></div>
+            <span class="cashback-pill">11% back</span>
+          </div>
+        </div>
+      </a>
+      <a class="theme-card" href="#">
+        <div class="theme-card-img">
+          <img src="https://images.unsplash.com/photo-1538097304804-2a1b932466a9?w=500&h=310&fit=crop" alt="San Diego">
+          <div class="theme-card-cashback">$23 avg/cashback</div>
+        </div>
+        <div class="theme-card-body">
+          <div class="theme-card-city">San Diego</div>
+          <div class="theme-card-region">California</div>
+          <div class="theme-card-bottom">
+            <div class="theme-card-price">$139<span>/nt</span></div>
+            <span class="cashback-pill">8% back</span>
+          </div>
+        </div>
+      </a>
+      <a class="theme-card" href="#">
+        <div class="theme-card-img">
+          <img src="https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=500&h=310&fit=crop" alt="Myrtle Beach">
+          <div class="theme-card-cashback">$18 avg/cashback</div>
+        </div>
+        <div class="theme-card-body">
+          <div class="theme-card-city">Myrtle Beach</div>
+          <div class="theme-card-region">South Carolina</div>
+          <div class="theme-card-bottom">
+            <div class="theme-card-price">$119<span>/nt</span></div>
+            <span class="cashback-pill">7% back</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- Themed tray — City Breaks -->
+  <section class="themed-tray-section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">City breaks</div>
+        <div class="section-sub">Big cities, bigger savings</div>
+      </div>
+      <a href="#" class="section-link">See all cities →</a>
+    </div>
+    <div class="theme-row">
+      <a class="theme-card" href="#">
+        <div class="theme-card-img">
+          <img src="https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=500&h=310&fit=crop" alt="New York City">
+          <div class="theme-card-cashback">$30 avg/cashback</div>
+        </div>
+        <div class="theme-card-body">
+          <div class="theme-card-city">New York</div>
+          <div class="theme-card-region">New York</div>
+          <div class="theme-card-bottom">
+            <div class="theme-card-price">$149<span>/nt</span></div>
+            <span class="cashback-pill">9% back</span>
+          </div>
+        </div>
+      </a>
+      <a class="theme-card" href="#">
+        <div class="theme-card-img">
+          <img src="https://images.unsplash.com/photo-1605833556294-ea5c7a74f57d?w=500&h=310&fit=crop" alt="Las Vegas">
+          <div class="theme-card-cashback">$21 avg/cashback</div>
+        </div>
+        <div class="theme-card-body">
+          <div class="theme-card-city">Las Vegas</div>
+          <div class="theme-card-region">Nevada</div>
+          <div class="theme-card-bottom">
+            <div class="theme-card-price">$99<span>/nt</span></div>
+            <span class="cashback-pill">10% back</span>
+          </div>
+        </div>
+      </a>
+      <a class="theme-card" href="#">
+        <div class="theme-card-img">
+          <img src="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=500&h=310&fit=crop" alt="Chicago">
+          <div class="theme-card-cashback">$26 avg/cashback</div>
+        </div>
+        <div class="theme-card-body">
+          <div class="theme-card-city">Chicago</div>
+          <div class="theme-card-region">Illinois</div>
+          <div class="theme-card-bottom">
+            <div class="theme-card-price">$129<span>/nt</span></div>
+            <span class="cashback-pill">10% back</span>
+          </div>
+        </div>
+      </a>
+      <a class="theme-card" href="#">
+        <div class="theme-card-img">
+          <img src="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=500&h=310&fit=crop" alt="New Orleans">
+          <div class="theme-card-cashback">$24 avg/cashback</div>
+        </div>
+        <div class="theme-card-body">
+          <div class="theme-card-city">New Orleans</div>
+          <div class="theme-card-region">Louisiana</div>
+          <div class="theme-card-bottom">
+            <div class="theme-card-price">$139<span>/nt</span></div>
+            <span class="cashback-pill">8% back</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <h4>MyReservations</h4>
+        <p>Access 2M+ hotels worldwide with built-in cashback. No brand bias, no hidden fees — just great stays with money back.</p>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="#">Destinations</a></li>
+          <li><a href="#">Occasions</a></li>
+          <li><a href="#">Live events</a></li>
+          <li><a href="#">Deals</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Support</h4>
+        <ul>
+          <li><a href="#">Help center</a></li>
+          <li><a href="#">Contact us</a></li>
+          <li><a href="#">My bookings</a></li>
+          <li><a href="#">Cashback program</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="#">Terms</a></li>
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Cookies</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 MyReservations. All rights reserved.</span>
+      <span>USD $ · English</span>
+    </div>
+  </footer>
+</section>
+
+<!-- =================================================================
+     SCREEN 2 — LISTINGS (LIST)
+     ================================================================= -->
+<section class="screen" id="screen-list">
+  <!-- Reused header (no full-bleed bg image here, compact) -->
+  <header class="mr-header">
+    <div class="mr-header-top">
+      <div class="mr-logo-block">
+        <img class="mr-logo" src="https://a-us.storyblok.com/f/1016730/1915x319/40860172d3/my-reservations-logo_1.svg" alt="My Reservations">
+      </div>
+      <nav class="mr-nav">
+        <a href="#">Support</a>
+        <a href="#">My Bookings</a>
+        <div class="mr-currency">USD $ <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <a href="tel:+18883898640" class="mr-phone">📞 1-888-389-8640</a>
+      </nav>
+    </div>
+    <div class="mr-search-wrap">
+      <div class="mr-search">
+        <div class="mr-search-field">
+          <div class="mr-search-icon"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+          <div><div class="mr-search-label">Destination</div><div class="mr-search-value">Miami Beach, FL</div></div>
+        </div>
+        <div class="mr-search-field">
+          <div class="mr-search-icon"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/></svg></div>
+          <div><div class="mr-search-label">Check-in</div><div class="mr-search-value">Fri, Sep 4</div></div>
+        </div>
+        <div class="mr-search-field">
+          <div class="mr-search-icon"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/></svg></div>
+          <div><div class="mr-search-label">Check-out</div><div class="mr-search-value">Mon, Sep 7</div></div>
+        </div>
+        <div class="mr-search-field">
+          <div class="mr-search-icon"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/></svg></div>
+          <div><div class="mr-search-label">Guests</div><div class="mr-search-value">2 Adults · 1 Room</div></div>
+        </div>
+        <button class="mr-search-btn">
+          <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/></svg>
+          Search
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Listings header — list/map toggle -->
+  <div class="listings-header">
+    <div class="listings-header-inner">
+      <div class="listings-title-block">
+        <h2>Miami Beach, FL</h2>
+        <p>142 properties · Sep 4 – 7, 2026 · 2 Adults, 1 Room</p>
+      </div>
+      <div class="view-toggle">
+        <button class="active">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          List
+        </button>
+        <button onclick="showScreen('map')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+          Map
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter strip -->
+  <div class="filter-strip">
+    <div class="filter-strip-inner">
+      <button class="filter-chip active">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        All filters
+      </button>
+      <button class="filter-chip">Price <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
+      <button class="filter-chip">Cashback amount <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
+      <button class="filter-chip">Star rating <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
+      <button class="filter-chip">Guest rating <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
+      <button class="filter-chip">Beachfront</button>
+      <button class="filter-chip">Pool</button>
+      <button class="filter-chip">Free cancellation</button>
+      <button class="filter-chip">Sort: Recommended <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Body: filters + list -->
+  <div class="listings-body">
+    <aside class="filters-panel">
+      <h3>Filters</h3>
+      <div class="filter-group">
+        <h4>Price per night</h4>
+        <div class="filter-row"><input type="checkbox" checked> Under $150 <span class="count">34</span></div>
+        <div class="filter-row"><input type="checkbox" checked> $150 – $300 <span class="count">58</span></div>
+        <div class="filter-row"><input type="checkbox"> $300 – $500 <span class="count">32</span></div>
+        <div class="filter-row"><input type="checkbox"> $500+ <span class="count">18</span></div>
+      </div>
+      <div class="filter-group">
+        <h4>Cashback</h4>
+        <div class="filter-row"><input type="checkbox"> Any cashback <span class="count">142</span></div>
+        <div class="filter-row"><input type="checkbox"> $30+/night <span class="count">48</span></div>
+        <div class="filter-row"><input type="checkbox"> $50+/night <span class="count">22</span></div>
+      </div>
+      <div class="filter-group">
+        <h4>Star rating</h4>
+        <div class="filter-row"><input type="checkbox"> 5 stars <span class="count">12</span></div>
+        <div class="filter-row"><input type="checkbox" checked> 4 stars <span class="count">41</span></div>
+        <div class="filter-row"><input type="checkbox" checked> 3 stars <span class="count">67</span></div>
+      </div>
+      <div class="filter-group">
+        <h4>Amenities</h4>
+        <div class="filter-row"><input type="checkbox"> Beachfront <span class="count">42</span></div>
+        <div class="filter-row"><input type="checkbox"> Pool <span class="count">98</span></div>
+        <div class="filter-row"><input type="checkbox"> Spa <span class="count">31</span></div>
+        <div class="filter-row"><input type="checkbox"> Free breakfast <span class="count">46</span></div>
+        <div class="filter-row"><input type="checkbox"> Pet friendly <span class="count">19</span></div>
+      </div>
+    </aside>
+
+    <div class="list-results">
+
+      <!-- 1 — Faena (featured) -->
+      <article class="list-card">
+        <div class="list-card-img">
+          <img src="https://images.unsplash.com/photo-1582719508461-905c673771fd?w=480&h=360&fit=crop" alt="Faena Hotel Miami Beach">
+          <div class="list-card-cashback-badge">💸 $56 cashback/night</div>
+        </div>
+        <div class="list-card-body">
+          <div class="list-card-top">
+            <span class="list-card-stars">★★★★★</span>
+            <span class="list-card-area">· Mid-Beach</span>
+          </div>
+          <div class="list-card-name">Faena Hotel Miami Beach</div>
+          <div class="list-card-addr">3201 Collins Avenue, Miami Beach, FL</div>
+          <div class="list-card-tags">
+            <span class="list-card-tag">Beachfront</span>
+            <span class="list-card-tag">Pool</span>
+            <span class="list-card-tag">Spa</span>
+            <span class="list-card-tag">Free WiFi</span>
+          </div>
+          <div class="list-card-review">
+            <span class="review-score-chip">9.4</span>
+            <span class="review-label">Exceptional</span>
+            <span class="review-count">· 1,842 reviews</span>
+          </div>
+        </div>
+        <div class="list-card-right">
+          <div class="list-card-price-block">
+            <div class="list-card-price">$489</div>
+            <div class="list-card-night">per night</div>
+            <div class="list-card-total">$1,723 total incl. taxes</div>
+            <div class="list-card-cashback-line" style="margin-top:6px; justify-content:flex-end;">
+              <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+              $56.00 cashback/night
+            </div>
+          </div>
+          <button class="list-card-cta" onclick="showScreen('details')">View details →</button>
+        </div>
+      </article>
+
+      <!-- 2 — The Setai -->
+      <article class="list-card">
+        <div class="list-card-img">
+          <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=480&h=360&fit=crop" alt="The Setai Miami Beach">
+          <div class="list-card-cashback-badge">💸 $31 cashback/night</div>
+        </div>
+        <div class="list-card-body">
+          <div class="list-card-top">
+            <span class="list-card-stars">★★★★★</span>
+            <span class="list-card-area">· South Beach</span>
+          </div>
+          <div class="list-card-name">The Setai Miami Beach</div>
+          <div class="list-card-addr">2001 Collins Avenue, Miami Beach, FL</div>
+          <div class="list-card-tags">
+            <span class="list-card-tag">Beachfront</span>
+            <span class="list-card-tag">3 Pools</span>
+            <span class="list-card-tag">Spa</span>
+            <span class="list-card-tag">Restaurant</span>
+          </div>
+          <div class="list-card-review">
+            <span class="review-score-chip">9.1</span>
+            <span class="review-label">Wonderful</span>
+            <span class="review-count">· 1,210 reviews</span>
+          </div>
+        </div>
+        <div class="list-card-right">
+          <div class="list-card-price-block">
+            <div class="list-card-price">$419</div>
+            <div class="list-card-night">per night</div>
+            <div class="list-card-total">$1,477 total incl. taxes</div>
+            <div class="list-card-cashback-line" style="margin-top:6px; justify-content:flex-end;">
+              <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+              $31.00 cashback/night
+            </div>
+          </div>
+          <button class="list-card-cta" onclick="showScreen('details')">View details →</button>
+        </div>
+      </article>
+
+      <!-- 3 — 1 Hotel -->
+      <article class="list-card">
+        <div class="list-card-img">
+          <img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=480&h=360&fit=crop" alt="1 Hotel South Beach">
+          <div class="list-card-cashback-badge">💸 $31 cashback/night</div>
+        </div>
+        <div class="list-card-body">
+          <div class="list-card-top">
+            <span class="list-card-stars">★★★★★</span>
+            <span class="list-card-area">· South Beach</span>
+          </div>
+          <div class="list-card-name">1 Hotel South Beach</div>
+          <div class="list-card-addr">2341 Collins Avenue, Miami Beach, FL</div>
+          <div class="list-card-tags">
+            <span class="list-card-tag">Beachfront</span>
+            <span class="list-card-tag">4 Pools</span>
+            <span class="list-card-tag">Eco-luxe</span>
+            <span class="list-card-tag">Spa</span>
+          </div>
+          <div class="list-card-review">
+            <span class="review-score-chip">9.0</span>
+            <span class="review-label">Wonderful</span>
+            <span class="review-count">· 2,134 reviews</span>
+          </div>
+        </div>
+        <div class="list-card-right">
+          <div class="list-card-price-block">
+            <div class="list-card-price">$389</div>
+            <div class="list-card-night">per night</div>
+            <div class="list-card-total">$1,371 total incl. taxes</div>
+            <div class="list-card-cashback-line" style="margin-top:6px; justify-content:flex-end;">
+              <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+              $31.00 cashback/night
+            </div>
+          </div>
+          <button class="list-card-cta" onclick="showScreen('details')">View details →</button>
+        </div>
+      </article>
+
+      <!-- 4 — Loews -->
+      <article class="list-card">
+        <div class="list-card-img">
+          <img src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=480&h=360&fit=crop" alt="Loews Miami Beach">
+          <div class="list-card-cashback-badge">💸 $23 cashback/night</div>
+        </div>
+        <div class="list-card-body">
+          <div class="list-card-top">
+            <span class="list-card-stars">★★★★</span>
+            <span class="list-card-area">· South Beach</span>
+          </div>
+          <div class="list-card-name">Loews Miami Beach Hotel</div>
+          <div class="list-card-addr">1601 Collins Avenue, Miami Beach, FL</div>
+          <div class="list-card-tags">
+            <span class="list-card-tag">Beachfront</span>
+            <span class="list-card-tag">Family friendly</span>
+            <span class="list-card-tag">Pool</span>
+          </div>
+          <div class="list-card-review">
+            <span class="review-score-chip">8.4</span>
+            <span class="review-label">Very good</span>
+            <span class="review-count">· 3,412 reviews</span>
+          </div>
+        </div>
+        <div class="list-card-right">
+          <div class="list-card-price-block">
+            <div class="list-card-price">$289</div>
+            <div class="list-card-night">per night</div>
+            <div class="list-card-total">$1,019 total incl. taxes</div>
+            <div class="list-card-cashback-line" style="margin-top:6px; justify-content:flex-end;">
+              <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+              $23.00 cashback/night
+            </div>
+          </div>
+          <button class="list-card-cta" onclick="showScreen('details')">View details →</button>
+        </div>
+      </article>
+
+      <!-- 5 — Kimpton -->
+      <article class="list-card">
+        <div class="list-card-img">
+          <img src="https://images.unsplash.com/photo-1455587734955-081b22074882?w=480&h=360&fit=crop" alt="Kimpton Surfcomber">
+          <div class="list-card-cashback-badge">💸 $18 cashback/night</div>
+        </div>
+        <div class="list-card-body">
+          <div class="list-card-top">
+            <span class="list-card-stars">★★★★</span>
+            <span class="list-card-area">· South Beach</span>
+          </div>
+          <div class="list-card-name">Kimpton Surfcomber Hotel</div>
+          <div class="list-card-addr">1717 Collins Avenue, Miami Beach, FL</div>
+          <div class="list-card-tags">
+            <span class="list-card-tag">Beachfront</span>
+            <span class="list-card-tag">Pool</span>
+            <span class="list-card-tag">Pet friendly</span>
+          </div>
+          <div class="list-card-review">
+            <span class="review-score-chip">8.6</span>
+            <span class="review-label">Excellent</span>
+            <span class="review-count">· 2,856 reviews</span>
+          </div>
+        </div>
+        <div class="list-card-right">
+          <div class="list-card-price-block">
+            <div class="list-card-price">$249</div>
+            <div class="list-card-night">per night</div>
+            <div class="list-card-total">$877 total incl. taxes</div>
+            <div class="list-card-cashback-line" style="margin-top:6px; justify-content:flex-end;">
+              <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+              $18.00 cashback/night
+            </div>
+          </div>
+          <button class="list-card-cta" onclick="showScreen('details')">View details →</button>
+        </div>
+      </article>
+
+      <!-- 6 — Catalina -->
+      <article class="list-card">
+        <div class="list-card-img">
+          <img src="https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=480&h=360&fit=crop" alt="Catalina Hotel">
+          <div class="list-card-cashback-badge">💸 $18 cashback/night</div>
+        </div>
+        <div class="list-card-body">
+          <div class="list-card-top">
+            <span class="list-card-stars">★★★</span>
+            <span class="list-card-area">· South Beach</span>
+          </div>
+          <div class="list-card-name">Catalina Hotel & Beach Club</div>
+          <div class="list-card-addr">1732 Collins Avenue, Miami Beach, FL</div>
+          <div class="list-card-tags">
+            <span class="list-card-tag">Rooftop bar</span>
+            <span class="list-card-tag">Pool</span>
+            <span class="list-card-tag">Free breakfast</span>
+          </div>
+          <div class="list-card-review">
+            <span class="review-score-chip">7.8</span>
+            <span class="review-label">Good</span>
+            <span class="review-count">· 1,124 reviews</span>
+          </div>
+        </div>
+        <div class="list-card-right">
+          <div class="list-card-price-block">
+            <div class="list-card-price">$189</div>
+            <div class="list-card-night">per night</div>
+            <div class="list-card-total">$666 total incl. taxes</div>
+            <div class="list-card-cashback-line" style="margin-top:6px; justify-content:flex-end;">
+              <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+              $18.00 cashback/night
+            </div>
+          </div>
+          <button class="list-card-cta" onclick="showScreen('details')">View details →</button>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================
+     SCREEN 3 — LISTINGS (MAP) — left: filters, "Map recommended", 6 properties | right: map
+     ================================================================= -->
+<section class="screen" id="screen-map">
+  <header class="mr-header">
+    <div class="mr-header-top">
+      <div class="mr-logo-block">
+        <img class="mr-logo" src="https://a-us.storyblok.com/f/1016730/1915x319/40860172d3/my-reservations-logo_1.svg" alt="My Reservations">
+      </div>
+      <nav class="mr-nav">
+        <a href="#">Support</a>
+        <a href="#">My Bookings</a>
+        <div class="mr-currency">USD $ <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <a href="tel:+18883898640" class="mr-phone">📞 1-888-389-8640</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="listings-header">
+    <div class="listings-header-inner">
+      <div class="listings-title-block">
+        <h2>Miami Beach, FL · Map view</h2>
+        <p>142 properties · Sep 4 – 7, 2026 · 2 Adults, 1 Room</p>
+      </div>
+      <div class="view-toggle">
+        <button onclick="showScreen('list')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          List
+        </button>
+        <button class="active">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+          Map
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Split layout: LEFT = filters list → "Map recommended" heading → 6 property cards L-to-R; RIGHT = map -->
+  <div class="map-layout">
+    <div class="map-left">
+      <div class="map-left-header">
+        <div class="map-left-title">Filters <span>· 142 properties</span></div>
+        <button class="map-left-sort">Recommended <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
+      </div>
+
+      <!-- Filters list -->
+      <div class="map-filters-row">
+        <button class="map-filter-chip active">All</button>
+        <button class="map-filter-chip">Under $250</button>
+        <button class="map-filter-chip">Beachfront</button>
+        <button class="map-filter-chip">$30+ cashback</button>
+        <button class="map-filter-chip">4+ stars</button>
+        <button class="map-filter-chip">Pool</button>
+        <button class="map-filter-chip">Free cancellation</button>
+      </div>
+
+      <!-- Map recommended heading -->
+      <div class="map-recommended-title">Map recommended · 6 properties found</div>
+
+      <!-- 6 properties in 2x3 grid, left-to-right -->
+      <div class="map-property-grid">
+        <a class="map-prop-card" href="#" onclick="showScreen('details'); return false;">
+          <div class="map-prop-card-img">
+            <img src="https://images.unsplash.com/photo-1582719508461-905c673771fd?w=400&h=260&fit=crop" alt="Faena">
+            <div class="map-prop-cashback">$56 cashback</div>
+          </div>
+          <div class="map-prop-body">
+            <div class="map-prop-name">Faena Hotel Miami Beach</div>
+            <div class="map-prop-area">Mid-Beach · Beachfront</div>
+            <div class="map-prop-bottom">
+              <span class="map-prop-review"><span class="map-prop-review-chip">9.4</span> Exceptional</span>
+              <span class="map-prop-price">$489<span>/nt</span></span>
+            </div>
+          </div>
+        </a>
+        <a class="map-prop-card" href="#" onclick="showScreen('details'); return false;">
+          <div class="map-prop-card-img">
+            <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&h=260&fit=crop" alt="Setai">
+            <div class="map-prop-cashback">$31 cashback</div>
+          </div>
+          <div class="map-prop-body">
+            <div class="map-prop-name">The Setai Miami Beach</div>
+            <div class="map-prop-area">South Beach · Beachfront</div>
+            <div class="map-prop-bottom">
+              <span class="map-prop-review"><span class="map-prop-review-chip">9.1</span> Wonderful</span>
+              <span class="map-prop-price">$419<span>/nt</span></span>
+            </div>
+          </div>
+        </a>
+        <a class="map-prop-card" href="#" onclick="showScreen('details'); return false;">
+          <div class="map-prop-card-img">
+            <img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&h=260&fit=crop" alt="1 Hotel">
+            <div class="map-prop-cashback">$31 cashback</div>
+          </div>
+          <div class="map-prop-body">
+            <div class="map-prop-name">1 Hotel South Beach</div>
+            <div class="map-prop-area">South Beach · Beachfront</div>
+            <div class="map-prop-bottom">
+              <span class="map-prop-review"><span class="map-prop-review-chip">9.0</span> Wonderful</span>
+              <span class="map-prop-price">$389<span>/nt</span></span>
+            </div>
+          </div>
+        </a>
+        <a class="map-prop-card" href="#" onclick="showScreen('details'); return false;">
+          <div class="map-prop-card-img">
+            <img src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=400&h=260&fit=crop" alt="Loews">
+            <div class="map-prop-cashback">$23 cashback</div>
+          </div>
+          <div class="map-prop-body">
+            <div class="map-prop-name">Loews Miami Beach</div>
+            <div class="map-prop-area">South Beach · Family</div>
+            <div class="map-prop-bottom">
+              <span class="map-prop-review"><span class="map-prop-review-chip">8.4</span> Very good</span>
+              <span class="map-prop-price">$289<span>/nt</span></span>
+            </div>
+          </div>
+        </a>
+        <a class="map-prop-card" href="#" onclick="showScreen('details'); return false;">
+          <div class="map-prop-card-img">
+            <img src="https://images.unsplash.com/photo-1455587734955-081b22074882?w=400&h=260&fit=crop" alt="Kimpton">
+            <div class="map-prop-cashback">$18 cashback</div>
+          </div>
+          <div class="map-prop-body">
+            <div class="map-prop-name">Kimpton Surfcomber</div>
+            <div class="map-prop-area">South Beach · Pet friendly</div>
+            <div class="map-prop-bottom">
+              <span class="map-prop-review"><span class="map-prop-review-chip">8.6</span> Excellent</span>
+              <span class="map-prop-price">$249<span>/nt</span></span>
+            </div>
+          </div>
+        </a>
+        <a class="map-prop-card" href="#" onclick="showScreen('details'); return false;">
+          <div class="map-prop-card-img">
+            <img src="https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=400&h=260&fit=crop" alt="Catalina">
+            <div class="map-prop-cashback">$18 cashback</div>
+          </div>
+          <div class="map-prop-body">
+            <div class="map-prop-name">Catalina Hotel & Beach Club</div>
+            <div class="map-prop-area">South Beach · Rooftop bar</div>
+            <div class="map-prop-bottom">
+              <span class="map-prop-review"><span class="map-prop-review-chip">7.8</span> Good</span>
+              <span class="map-prop-price">$189<span>/nt</span></span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Map pane -->
+    <div class="map-right">
+      <div class="map-pane"></div>
+      <div class="map-pin cashback active" style="left: 42%; top: 30%;">$489</div>
+      <div class="map-pin cashback" style="left: 58%; top: 38%;">$419</div>
+      <div class="map-pin cashback" style="left: 52%; top: 52%;">$389</div>
+      <div class="map-pin cashback" style="left: 66%; top: 60%;">$289</div>
+      <div class="map-pin cashback" style="left: 40%; top: 64%;">$249</div>
+      <div class="map-pin cashback" style="left: 48%; top: 76%;">$189</div>
+      <div class="map-pin" style="left: 32%; top: 46%;">$299</div>
+      <div class="map-pin" style="left: 72%; top: 44%;">$349</div>
+      <div class="map-pin" style="left: 28%; top: 70%;">$199</div>
+
+      <div class="map-controls">
+        <button>+</button>
+        <button>−</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================
+     SCREEN 4 — DETAILS
+     ================================================================= -->
+<section class="screen" id="screen-details">
+  <header class="mr-header">
+    <div class="mr-header-top">
+      <div class="mr-logo-block">
+        <img class="mr-logo" src="https://a-us.storyblok.com/f/1016730/1915x319/40860172d3/my-reservations-logo_1.svg" alt="My Reservations">
+      </div>
+      <nav class="mr-nav">
+        <a href="#">Support</a>
+        <a href="#">My Bookings</a>
+        <div class="mr-currency">USD $ <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <a href="tel:+18883898640" class="mr-phone">📞 1-888-389-8640</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="details-breadcrumb">
+    <a href="#">Home</a> / <a href="#">Florida</a> / <a href="#">Miami Beach</a> / <a href="#" onclick="showScreen('list'); return false;">Hotels</a> / Faena Hotel Miami Beach
+  </div>
+
+  <!-- Clean hotel header (per PPT slide 9) -->
+  <div class="hotel-header">
+    <div class="hotel-header-left">
+      <div class="hotel-header-stars">★★★★★</div>
+      <div class="hotel-header-name">Faena Hotel Miami Beach</div>
+      <div class="hotel-header-addr">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        3201 Collins Avenue, Miami Beach, FL 33140
+      </div>
+      <div class="hotel-header-chips">
+        <span class="hotel-header-chip">Beachfront</span>
+        <span class="hotel-header-chip">Infinity pool</span>
+        <span class="hotel-header-chip">Spa</span>
+        <span class="hotel-header-chip">Fine dining</span>
+        <span class="hotel-header-chip">Valet</span>
+      </div>
+    </div>
+    <div class="hotel-header-right">
+      <div class="hotel-score-block">
+        <div>
+          <div class="hotel-score-num">9.4</div>
+          <div class="hotel-score-label">Exceptional</div>
+        </div>
+        <div class="hotel-score-count">1,842<br>reviews</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image gallery — mosaic (per PPT slide 9: "we want the images to display like this") -->
+  <div class="hotel-gallery">
+    <img class="g1" src="https://images.unsplash.com/photo-1582719508461-905c673771fd?w=900&h=700&fit=crop" alt="Hotel exterior">
+    <img src="https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=500&h=350&fit=crop" alt="Hotel lobby">
+    <img src="https://images.unsplash.com/photo-1445019980597-93fa8acb246c?w=500&h=350&fit=crop" alt="Room interior">
+    <img src="https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=500&h=350&fit=crop" alt="Pool">
+    <img class="hotel-gallery-more" src="https://images.unsplash.com/photo-1568084680786-a84f91d1153c?w=500&h=350&fit=crop" alt="Restaurant">
+  </div>
+
+  <!-- Body: main info + sticky property summary -->
+  <div class="details-body">
+    <div class="details-main-col">
+
+      <!-- Modify search (per PPT slide 10) -->
+      <div class="modify-search">
+        <div class="modify-search-info">
+          <span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg><strong>Fri, Sep 4</strong> → <strong>Mon, Sep 7</strong></span>
+          <span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><strong>3 nights</strong></span>
+          <span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/></svg><strong>2 Adults</strong> · 1 Room</span>
+        </div>
+        <button class="modify-search-btn">
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Modify search
+        </button>
+      </div>
+
+      <!-- About -->
+      <div class="details-main">
+        <h3>About this property</h3>
+        <p>Perched oceanfront in the heart of Mid-Beach, Faena Hotel Miami Beach is a stunning reimagining of Art Deco elegance. Enjoy access to a private beach, an award-winning spa, and world-class dining — all steps from the vibrant scene of Collins Avenue.</p>
+        <div class="amenities-grid">
+          <div class="amenity"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12s2-7 10-7 10 7 10 7-2 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Private beach access</div>
+          <div class="amenity"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12h18M3 18h18M3 6h18"/></svg>Infinity pool</div>
+          <div class="amenity"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg>Full-service spa</div>
+          <div class="amenity"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>3 restaurants</div>
+          <div class="amenity"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>Fitness center</div>
+          <div class="amenity"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>Valet parking</div>
+          <div class="amenity"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg>Free WiFi</div>
+          <div class="amenity"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg>Business center</div>
+          <div class="amenity"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>24/7 concierge</div>
+        </div>
+      </div>
+
+      <!-- Room options — drop-down approach (per PPT slide 7 + 10) -->
+      <div class="details-main" style="margin-top:16px;">
+        <h3>Available rooms</h3>
+        <p style="margin-bottom:4px;">Sep 4 – 7, 2026 · 3 nights · 2 Adults, 1 Room</p>
+        <div class="room-options">
+
+          <div class="room-opt open best" data-room="1">
+            <div class="room-opt-head" onclick="toggleRoom(this)">
+              <div>
+                <div class="room-opt-title">Ocean View King <span class="cashback-pill solid">Best deal</span></div>
+                <div class="room-opt-sub">1 King · 450 sq ft · Ocean View · Balcony · Sleeps 2</div>
+              </div>
+              <div class="room-opt-right">
+                <div>
+                  <div class="room-opt-price">from $489</div>
+                  <div class="room-opt-price-night">per night · $56 cashback/nt</div>
+                </div>
+                <div class="room-opt-arrow"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+              </div>
+            </div>
+            <div class="room-opt-body">
+              <div class="room-rate-row">
+                <div>
+                  <div class="room-rate-name">Flexible rate · Breakfast included</div>
+                  <div class="room-rate-sub">Fully refundable until Sep 2</div>
+                </div>
+                <div class="room-rate-policy">Free cancellation</div>
+                <div class="room-rate-price-col">
+                  <div class="room-rate-price">$489<span style="font-size:11px;color:#64748b;font-weight:500;"> /nt</span></div>
+                  <div class="room-rate-cashback">$56 cashback/night</div>
+                  <div class="room-rate-night">$1,723 total incl. taxes</div>
+                </div>
+                <button class="room-rate-btn" onclick="showScreen('checkout')">Book</button>
+              </div>
+              <div class="room-rate-row">
+                <div>
+                  <div class="room-rate-name">Standard rate · Room only</div>
+                  <div class="room-rate-sub">Lower daily rate</div>
+                </div>
+                <div class="room-rate-policy nonref">Non-refundable</div>
+                <div class="room-rate-price-col">
+                  <div class="room-rate-price">$449<span style="font-size:11px;color:#64748b;font-weight:500;"> /nt</span></div>
+                  <div class="room-rate-cashback">$51 cashback/night</div>
+                  <div class="room-rate-night">$1,582 total incl. taxes</div>
+                </div>
+                <button class="room-rate-btn" onclick="showScreen('checkout')">Book</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="room-opt" data-room="2">
+            <div class="room-opt-head" onclick="toggleRoom(this)">
+              <div>
+                <div class="room-opt-title">Oceanfront Two Queens</div>
+                <div class="room-opt-sub">2 Queens · 520 sq ft · Direct Ocean View · Sleeps 4</div>
+              </div>
+              <div class="room-opt-right">
+                <div>
+                  <div class="room-opt-price">from $579</div>
+                  <div class="room-opt-price-night">per night · $64 cashback/nt</div>
+                </div>
+                <div class="room-opt-arrow"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+              </div>
+            </div>
+            <div class="room-opt-body">
+              <div class="room-rate-row">
+                <div>
+                  <div class="room-rate-name">Flexible rate</div>
+                  <div class="room-rate-sub">Refundable until Sep 2</div>
+                </div>
+                <div class="room-rate-policy">Free cancellation</div>
+                <div class="room-rate-price-col">
+                  <div class="room-rate-price">$579</div>
+                  <div class="room-rate-cashback">$64 cashback/night</div>
+                  <div class="room-rate-night">$2,040 total incl. taxes</div>
+                </div>
+                <button class="room-rate-btn" onclick="showScreen('checkout')">Book</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="room-opt" data-room="3">
+            <div class="room-opt-head" onclick="toggleRoom(this)">
+              <div>
+                <div class="room-opt-title">Penthouse Suite</div>
+                <div class="room-opt-sub">1 King · 980 sq ft · Living Room · Wraparound terrace · Sleeps 2</div>
+              </div>
+              <div class="room-opt-right">
+                <div>
+                  <div class="room-opt-price">from $1,249</div>
+                  <div class="room-opt-price-night">per night · $120 cashback/nt</div>
+                </div>
+                <div class="room-opt-arrow"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+              </div>
+            </div>
+            <div class="room-opt-body">
+              <div class="room-rate-row">
+                <div>
+                  <div class="room-rate-name">Advance purchase</div>
+                  <div class="room-rate-sub">Pay now and save</div>
+                </div>
+                <div class="room-rate-policy nonref">Non-refundable</div>
+                <div class="room-rate-price-col">
+                  <div class="room-rate-price">$1,249</div>
+                  <div class="room-rate-cashback">$120 cashback/night</div>
+                  <div class="room-rate-night">$4,402 total incl. taxes</div>
+                </div>
+                <button class="room-rate-btn" onclick="showScreen('checkout')">Book</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Property Summary Card (PPT slide 7 + slide 8: cashback in breakdown) -->
+    <aside>
+      <div class="prop-summary-card">
+        <div class="prop-summary-head">
+          <div>
+            <div class="prop-summary-price-from">From</div>
+            <div class="prop-summary-price-main">
+              <div class="prop-summary-price">$350</div>
+              <div class="prop-summary-night">/ night</div>
+            </div>
+          </div>
+          <div class="prop-summary-cashback">$61 cashback</div>
+        </div>
+
+        <div class="prop-summary-meta">
+          <div class="prop-summary-meta-row"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/></svg><strong>Fri, Sep 4 → Mon, Sep 7</strong> · 3 nights</div>
+          <div class="prop-summary-meta-row"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/></svg>2 Adults · 1 Room</div>
+          <div class="prop-summary-meta-row"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>3 rooms left at this price</div>
+          <div class="prop-summary-meta-row"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Free cancellation until 24 hrs before check-in</div>
+        </div>
+
+        <!-- Price breakdown mirroring PPT slide 8 -->
+        <div class="prop-summary-breakdown">
+          <div class="row"><span>$350 × 2 nights × 1 room</span><span>$700.00</span></div>
+          <div class="row"><span>Taxes & fees</span><span>$91.00</span></div>
+          <hr>
+          <div class="row bold"><span>Total</span><span>$791.00</span></div>
+          <div class="row cashback"><span>Cashback at checkout</span><span>−$61.00</span></div>
+        </div>
+
+        <div class="prop-summary-total">
+          <div>
+            <div class="prop-summary-total-label">You pay</div>
+            <div class="prop-summary-note">Cashback automatically applied at checkout.</div>
+          </div>
+          <div class="prop-summary-total-val">$730.00</div>
+        </div>
+
+        <button class="prop-summary-cta" onclick="showScreen('checkout')">
+          Continue to checkout
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+        <div class="prop-summary-trust">
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          No charge until Sep 3 · Free cancellation
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- =================================================================
+     SCREEN 5 — CHECKOUT (single page, Klarna + Affirm, cashback)
+     ================================================================= -->
+<section class="screen" id="screen-checkout">
+  <header class="mr-header">
+    <div class="mr-header-top">
+      <div class="mr-logo-block">
+        <img class="mr-logo" src="https://a-us.storyblok.com/f/1016730/1915x319/40860172d3/my-reservations-logo_1.svg" alt="My Reservations">
+      </div>
+      <nav class="mr-nav">
+        <a href="#">Support</a>
+        <a href="#">My Bookings</a>
+        <div class="mr-currency">USD $ <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <a href="tel:+18883898640" class="mr-phone">📞 1-888-389-8640</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="details-breadcrumb">
+    <a href="#" onclick="showScreen('details'); return false;">← Back to room selection</a> · Checkout · Secure
+  </div>
+
+  <div class="checkout-body">
+    <!-- MAIN: single-page checkout -->
+    <div class="checkout-main">
+
+      <!-- Step 1 — Guest details -->
+      <div class="co-card">
+        <div class="co-step">
+          <div class="co-step-num">1</div>
+          <h3>Guest details</h3>
+        </div>
+        <div class="co-grid-2">
+          <div class="co-field">
+            <label>First name</label>
+            <input type="text" value="Divakar">
+          </div>
+          <div class="co-field">
+            <label>Last name</label>
+            <input type="text" value="Rayapaty">
+          </div>
+          <div class="co-field">
+            <label>Email</label>
+            <input type="email" value="divakar.rayapaty@gmail.com">
+          </div>
+          <div class="co-field">
+            <label>Phone</label>
+            <input type="tel" value="+1 (415) 555-0100">
+          </div>
+        </div>
+        <div class="co-field" style="margin-top:12px;">
+          <label>Special requests (optional)</label>
+          <input type="text" placeholder="Late check-in, crib, early check-in...">
+        </div>
+      </div>
+
+      <!-- Step 2 — Payment (CC + Klarna + Affirm + PayPal) -->
+      <div class="co-card">
+        <div class="co-step">
+          <div class="co-step-num">2</div>
+          <h3>Payment method</h3>
+        </div>
+        <div class="pay-tabs">
+          <button class="pay-tab active" onclick="selectPay(this)">
+            <div class="pay-logo cc">💳 Card</div>
+            <div class="pay-tab-label">Credit / Debit</div>
+            <div class="pay-tab-sub">Visa, MC, Amex</div>
+          </button>
+          <button class="pay-tab" onclick="selectPay(this)">
+            <div class="pay-logo klarna">Klarna</div>
+            <div class="pay-tab-label">Pay in 4</div>
+            <div class="pay-tab-sub">0% interest</div>
+          </button>
+          <button class="pay-tab" onclick="selectPay(this)">
+            <div class="pay-logo affirm">affirm</div>
+            <div class="pay-tab-label">Monthly plan</div>
+            <div class="pay-tab-sub">3, 6, or 12 months</div>
+          </button>
+          <button class="pay-tab" onclick="selectPay(this)">
+            <div class="pay-logo paypal">PayPal</div>
+            <div class="pay-tab-label">PayPal</div>
+            <div class="pay-tab-sub">Fast checkout</div>
+          </button>
+        </div>
+
+        <div class="pay-note-financing">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0; margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span><strong>Flexible financing available.</strong> With Klarna you can pay in 4 interest-free installments of <strong>$112.44</strong>. With Affirm, split over up to 12 months starting at <strong>$38/mo</strong>. Your cashback reward is unaffected.</span>
+        </div>
+
+        <div class="co-grid-2" style="margin-top:14px;">
+          <div class="co-field" style="grid-column: span 2;">
+            <label>Card number</label>
+            <input type="text" placeholder="•••• •••• •••• ••••" value="4242 4242 4242 4242">
+          </div>
+          <div class="co-field">
+            <label>Expiry</label>
+            <input type="text" placeholder="MM / YY" value="12 / 28">
+          </div>
+          <div class="co-field">
+            <label>CVV</label>
+            <input type="text" placeholder="3 digits" value="•••">
+          </div>
+          <div class="co-field" style="grid-column: span 2;">
+            <label>Billing ZIP</label>
+            <input type="text" value="94103">
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 — Review & policies -->
+      <div class="co-card">
+        <div class="co-step">
+          <div class="co-step-num">3</div>
+          <h3>Review & book</h3>
+        </div>
+        <p style="font-size:12px; color:#64748b; line-height:1.6;">By booking you agree to MyReservations' <a href="#" style="color:#008000; font-weight:600;">Terms of Service</a>, the hotel's cancellation policy (free until Sep 2), and our <a href="#" style="color:#008000; font-weight:600;">Privacy Policy</a>. Cashback rewards post to your card 7–14 days after checkout.</p>
+      </div>
+
+    </div>
+
+    <!-- SUMMARY (right) -->
+    <aside class="co-summary">
+      <div class="co-summary-hotel">
+        <img src="https://images.unsplash.com/photo-1582719508461-905c673771fd?w=200&h=200&fit=crop" alt="Faena Hotel">
+        <div>
+          <div class="co-summary-hotel-stars">★★★★★</div>
+          <div class="co-summary-hotel-name">Faena Hotel Miami Beach</div>
+          <div class="co-summary-hotel-addr">Mid-Beach, Miami Beach, FL</div>
+          <div class="co-summary-hotel-review">★ 9.4 Exceptional · 1,842 reviews</div>
+        </div>
+      </div>
+
+      <div class="co-summary-dates">
+        <div class="d-row"><span>Check-in</span><strong>Fri, Sep 4 · 3:00 PM</strong></div>
+        <div class="d-row"><span>Check-out</span><strong>Mon, Sep 7 · 11:00 AM</strong></div>
+        <div class="d-row" style="margin-top:4px;"><span>Room</span><strong>Ocean View King</strong></div>
+        <div class="d-row"><span>Guests</span><strong>2 Adults · 1 Room</strong></div>
+      </div>
+
+      <div class="co-summary-charges">
+        <div class="co-summary-charges-title">Summary of charges</div>
+        <div class="co-charge-row"><span>Price per night</span><span>$199.00</span></div>
+        <div class="co-charge-row"><span>1 Room · 2 Nights</span><span></span></div>
+        <div class="co-charge-row bold"><span>Sub total</span><span>$398.00</span></div>
+        <div class="co-charge-row"><span>Taxes & fees</span><span>$51.74</span></div>
+        <div class="co-charge-row bold"><span>Due now</span><span>$449.74</span></div>
+      </div>
+
+      <!-- Cashback opt-in box (per PPT slide 12) -->
+      <div class="co-cashback-box">
+        <label class="co-cashback-check">
+          <input type="checkbox" checked>
+          <span class="co-cashback-label">
+            <span class="amt">$120.00 cashback</span>
+            Automatically post to your credit card on completion of your stay. Earn cashback on this booking and thousands of restaurants + retailers.
+            <a class="learn" href="#">Learn more →</a>
+          </span>
+        </label>
+      </div>
+
+      <div class="co-summary-final">
+        <div class="co-final-row"><span>Due now</span><span>$449.74</span></div>
+        <div class="co-final-row"><span>Posted back as cashback</span><span style="color:#15803d;">−$120.00</span></div>
+        <div class="co-final-row final"><span>Final booking cost</span><span>$329.74</span></div>
+        <div class="co-summary-final-note">$120.00 will automatically be posted back to your credit card on completion of your stay. <a href="#" style="color:#008000; font-weight:600;">Important info about taxes & fees</a></div>
+      </div>
+
+      <button class="co-complete-btn">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        Complete secure booking · $449.74
+      </button>
+    </aside>
+  </div>
+</section>
+
+<script>
+  // Screen switching
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    document.querySelectorAll('.proto-tab').forEach(t => {
+      t.classList.toggle('active', t.dataset.screen === name);
+    });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  document.querySelectorAll('.proto-tab').forEach(t => {
+    t.addEventListener('click', () => showScreen(t.dataset.screen));
+  });
+
+  // Room accordion (single-open)
+  function toggleRoom(headEl) {
+    const card = headEl.closest('.room-opt');
+    const wasOpen = card.classList.contains('open');
+    card.closest('.room-options').querySelectorAll('.room-opt.open').forEach(o => o.classList.remove('open'));
+    if (!wasOpen) card.classList.add('open');
+  }
+
+  // Payment tab switching
+  function selectPay(btn) {
+    btn.closest('.pay-tabs').querySelectorAll('.pay-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // Map pin hover state
+  document.querySelectorAll('.map-pin').forEach(pin => {
+    pin.addEventListener('click', () => {
+      document.querySelectorAll('.map-pin').forEach(p => p.classList.remove('active'));
+      pin.classList.add('active');
+    });
+  });
+</script>
+
+</body>
+</html>
